@@ -12,3 +12,6 @@ report*.csv
 *.report.html
 *.report.json
 *.report.csv
+
+# Impeccable local config (shared .impeccable/ artifacts stay committable)
+.impeccable/config.local.json

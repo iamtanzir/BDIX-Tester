@@ -182,6 +182,10 @@ Alternatively, use **New + → Blueprint** and select this repo. Render will rea
 
 > Render’s datacenter is outside Bangladesh, so test results from Render reflect what is reachable from that network. For Bangladesh-side results, use `--via-ssh root@your-bd-vps` in the Start Command.
 
+## Design (Impeccable)
+
+UI work follows the [Impeccable](https://github.com/pbakaus/impeccable) workflow (Apache-2.0). Product truth lives in [PRODUCT.md](PRODUCT.md); the incumbent visual system is recorded in [DESIGN.md](DESIGN.md) — read both before changing the dashboard. Setup once per machine: `npx impeccable install -y --providers=opencode --scope=global --force`, then in chat use `/impeccable init`, `/impeccable critique web/index.html`, `/impeccable audit web/index.html`, or `/impeccable live`. After UI edits, verify the rendered page at phone + desktop widths and run `npx impeccable detect web/index.html`.
+
 ## Contributing
 
 - Servers come and go constantly. To add/fix one, edit `servers.json` (keep alphabetical per category) and PR.
