@@ -188,6 +188,11 @@ UI work follows the [Impeccable](https://github.com/pbakaus/impeccable) workflow
 
 ## Contributing
 
+- Run the regression suite before any PR (stdlib only, works offline):
+  `python -m unittest discover -s tests -v` (33 tests: data parsing,
+  HTTP/FTP probes against local fakes, detection fallbacks, reports,
+  and a real web-server endpoint test). GitHub Actions runs it on
+  Linux and Windows.
 - Servers come and go constantly. To add/fix one, edit `servers.json` (keep alphabetical per category) and PR.
 - Regenerate a flat Markdown table with `python bdix_tester.py list --markdown` after editing `servers.json`. (`SERVERS.md` in this repo is grouped by category.)
 - The community list is generated from Boranno's BSD-3-Clause repo — see `tools/import_community_list.py`.

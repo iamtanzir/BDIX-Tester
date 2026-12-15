@@ -226,11 +226,17 @@ def normalize_entry(raw: dict) -> dict:
             scheme = url.split("://", 1)[0].lower()
             if scheme not in ("http", "https"):
                 url = ""
+        elif re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", url):
+            url = ""  # some other scheme without "//", e.g. javascript: or mailto:
         else:
             url = "http://" + url
     if url:
-        parsed = urlparse(url)
-        if not parsed.hostname:
+        try:
+            parsed = urlparse(url)
+            port_ok = parsed.port is None or 0 < parsed.port < 65536
+        except ValueError:
+            parsed, port_ok = None, False
+        if parsed is None or not parsed.hostname or not port_ok:
             url = ""
     return {"name": name, "url": url, "category": category, "description": description}
 
@@ -368,6 +374,10 @@ def http_test(url: str, timeout: float, via_local_port: int = None,
         latency = (time.monotonic() - started) * 1000
         # The server answered, but not with a usable response.
         http_ok = 200 <= exc.code < 400
+        try:
+            exc.close()
+        except Exception:
+            pass
         return {"ok": http_ok, "status": exc.code,
                 "latency_ms": round(latency, 1), "final_url": url,
                 "error": f"HTTP {exc.code} {exc.reason}"}
@@ -408,11 +418,14 @@ def ftp_test(host: str, port: int, timeout: float, via_local_port: int = None,
                     "error": None if handshake_ok else (text or "no 220 FTP banner")}
 
         if ftp_login:
+            ftp = ftplib.FTP()
             try:
-                ftp = ftplib.FTP()
                 ftp.connect(host, port, timeout=timeout)
                 ftp.login()  # anonymous
-                ftp.quit()
+                try:
+                    ftp.quit()
+                except Exception:
+                    pass
                 return {"ok": True, "banner": text or None,
                         "latency_ms": round(latency, 1),
                         "anonymous_login": True, "error": None}
@@ -421,6 +434,11 @@ def ftp_test(host: str, port: int, timeout: float, via_local_port: int = None,
                         "latency_ms": round(latency, 1),
                         "anonymous_login": False,
                         "error": f"anonymous login failed: {exc}"}
+            finally:
+                try:
+                    ftp.close()
+                except Exception:
+                    pass
 
         return {"ok": handshake_ok, "banner": text or None,
                 "latency_ms": round(latency, 1),
@@ -442,12 +460,12 @@ def ftp_test(host: str, port: int, timeout: float, via_local_port: int = None,
 def split_host_port(url: str):
     parsed = urlparse(url)
     host = parsed.hostname
-    if parsed.port:
+    try:
         port = parsed.port
-    elif parsed.scheme == "https":
-        port = 443
-    else:
-        port = 80
+    except ValueError:
+        port = None
+    if port is None:
+        port = 443 if parsed.scheme == "https" else 80
     return host, port
 
 

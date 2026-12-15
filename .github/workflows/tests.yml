@@ -1,0 +1,29 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.12']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: CLI sanity
+        run: |
+          python bdix_tester.py info
+          python bdix_tester.py list --type ftp
+      - name: Unit + integration tests (stdlib unittest, offline fakes)
+        run: python -m unittest discover -s tests -v
+      - name: Impeccable detector (non-pinned findings only)
+        continue-on-error: true
+        run: npx -y impeccable detect web/index.html
