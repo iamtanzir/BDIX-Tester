@@ -3,11 +3,12 @@
 - **Objective:** BDIX-Tester shipped and trustworthy: network-aware dashboard, strict verification, regression-tested CLI/web.
 - **Phase:** verifying
 - **Last checkpoint:** 2026-12-21
-- **Version:** 2.2.0 (`VERSION` at repo root is the single source; `APP_VERSION` reads it with a fallback)
+- **Version:** 2.2.1 (`VERSION` at repo root is the single source; `APP_VERSION` reads it with a fallback)
 
 ## Done (verified)
 
-- Cloudflare Worker deployment (`worker/`, `wrangler.toml` binds ASSETS to `web/`): same `/api` surface, `request.cf.asOrganization` for the visitor's ISP, honest FTP-skipped result. Evidence: 15/15 Node tests, `wrangler deploy --dry-run` (bundle 29.98 KiB), CI run `50748309305`: **Success** (2026-12-21)
+- Cloudflare Worker deployment (`worker/`, `wrangler.toml` binds ASSETS to `web/`): same `/api` surface, `request.cf.asOrganization` for the visitor's ISP, honest FTP-skipped result. Evidence: 15/15 Node tests, `wrangler deploy --dry-run` (bundle 30.27 KiB), CI run `50748309305`: **Success** (2026-12-21)
+- Worker v2.2.1 routing fix (`run_worker_first`) verified in the real Workers runtime (`wrangler dev`/workerd): `/healthz`, `/api/servers`, `/api/isp-rules`, `/api/test`, `/` all 200 OK (2026-12-21); live redeploy at the workers.dev URL is owner-pending
 
 - Regression suite, 40 tests, stdlib only and fully offline (fake HTTP/FTP) — evidence: `python -W error::ResourceWarning -m unittest discover -s tests` → `Ran 40 tests ... OK` (2026-12-21)
 - CI workflow `.github/workflows/tests.yml` (Ubuntu + Windows, Python 3.12) — evidence: run `50746004303` for `09052ec`: **Success** (both jobs); run `50746406984` for `e1a9cfa` (path filter + quiet detector): **Success**. Docs-only commits now skip CI.
