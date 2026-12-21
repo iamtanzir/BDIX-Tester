@@ -1,0 +1,11 @@
+# Cloudflare Workers configuration for BDIX-Tester.
+# Deploy from this directory: npx wrangler deploy
+name = "bdix-tester"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Serve the same dashboard as the Python version.
+# ASSETS is handed to the Worker; "/" returns web/index.html.
+[assets]
+directory = "../web"
+binding = "ASSETS"

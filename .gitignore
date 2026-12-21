@@ -19,3 +19,7 @@ report*.csv
 # CLI result cache (--cache)
 .bdix-cache.json
 .bdix-cache.json.tmp
+
+# Cloudflare Worker local state
+worker/.wrangler/
+worker/node_modules/
