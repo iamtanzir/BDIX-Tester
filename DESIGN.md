@@ -241,9 +241,11 @@ violet→blue fill. (CLI/HTML-report surfaces: flat white cards.)
   Blocked / Failed / Waiting).
 - **Connection panel:** flat panel with a 4-column metric grid (auto-fit,
   min 130px); each metric is a Panel Raised tile with an uppercase
-  caption and one bold value. Ping/Jitter are measured to the dashboard
-  server; Download/Upload are client-side estimates against Cloudflare's
-  speed endpoints and say so in the note under the grid.
+  caption and one bold value. Long values (ISP, location) wrap onto a
+  second line with the full text plus a hover `title` — never truncated
+  to an ellipsis. Ping/Jitter are measured to the dashboard server;
+  Download/Upload are client-side estimates against Cloudflare's speed
+  endpoints and say so in the note under the grid.
 - **ISP benefits list:** auto-fill grid of flat cards, one per ISP-owned
   server, each with the category badge and a Visit chip; the summary line
   states how many servers match the detected/selected ISP.

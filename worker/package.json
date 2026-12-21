@@ -1,6 +1,6 @@
 {
   "name": "bdix-tester-worker",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "private": true,
   "type": "module",
   "description": "Cloudflare Worker port of the BDIX-Tester dashboard (HTTP checks; FTP needs the local Python tool).",
