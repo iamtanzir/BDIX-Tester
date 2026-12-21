@@ -56,3 +56,9 @@ Append-only. Newest last. A new entry supersedes an old one; never rewrite histo
 - **Decision:** add `.gitattributes` with `* text=auto eol=lf`; take registry SHA256 values from a fresh clone.
 - **Why:** Windows `core.autocrlf=true` checked text files out as CRLF while the index stores LF, so the same commit produced different bytes (and hashes) per platform. The registry must identify one exact byte sequence.
 - **Rejected:** hashing the local Windows working tree (not reproducible on Linux CI or another machine).
+
+## 2026-12-21 — Cloudflare Worker as an additional deployment target (v2.2.0)
+
+- **Decision:** add `worker/` (JS) that serves the same dashboard through the `ASSETS` binding and the same `/api` shape, with HTTP-only checks. FTP is returned as `skipped` with an explicit reason. `worker/src/data.js` is generated from `servers.json`, `isp-rules.json` and `VERSION`. `/api/detect-network` uses `request.cf.asOrganization` (the visitor's ISP on Cloudflare) and falls back to external lookups only in local/dev.
+- **Why:** a Cloudflare Worker has no real FTP data channel, and faking a banner-only "open" was the exact bug the owner reported. Visitor-ISP detection from Cloudflare metadata is more accurate than an external lookup from the Worker's egress.
+- **Rejected:** porting the Python server with Pyodide (heavy, unsupported for raw sockets), pretending FTP works in the Worker, duplicating the server list by hand (generated + drift test instead).
