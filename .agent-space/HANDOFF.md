@@ -19,12 +19,12 @@
 - `impeccable detect web/index.html`: only the 3 owner-pinned findings (gradient text + hero eyebrow), no advisories.
 - `python bdix_tester.py info` loads 134 curated servers.
 - CI run `50746004303` for `09052ec`: **Success** on Ubuntu + Windows (GitHub Actions).
+- CI run `50746406984` for `e1a9cfa` (path filter + quiet detector): **Success**.
 
 ## Not verified
 
 - Render deployment / live URL — needs the owner's Render account; verify service URL + `/healthz` after deploy.
 - Real BDIX reachability from a Bangladesh ISP line — this machine is not on a BD ISP; run the web dashboard locally on a BD connection.
-- CI run for this path-filter commit — check the Actions page; docs-only commits no longer trigger it.
 
 ## Next move
 
