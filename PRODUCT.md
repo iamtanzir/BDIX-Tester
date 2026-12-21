@@ -59,6 +59,14 @@ and never reports a bare banner or 404 as "open".
   live network detection (fixed lookup endpoints: freeipapi/ipwho.is,
   ipinfo, ipapi), ISP-aware visible-server filtering with manual
   override and an "all networks" view, one-click strict testing.
+- Connection profile in the dashboard: public IP, ISP organization,
+  ASN, city/country, ping + jitter measured to the dashboard server,
+  and download/upload estimates measured client-side against
+  Cloudflare's public speed endpoints. Speed numbers are labelled as
+  estimates, never as the ISP's plan speed.
+- "What your ISP gives you": after detection, the ISP's own servers
+  from the list are matched and shown (with categories and links),
+  alongside the public BDIX servers everyone can reach.
 - A newly seen Bangladeshi ISP is detected live by org/ASN/country;
   only its *private* servers need a pattern added to `isp-rules.json`.
 - Private-IP entries (RFC-1918) work only inside the owning ISP's LAN;

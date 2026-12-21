@@ -50,7 +50,7 @@ import webbrowser
 from urllib.parse import urlparse
 
 APP_NAME = "BDIX-Tester"
-_FALLBACK_VERSION = "2.2.2"
+_FALLBACK_VERSION = "2.3.0"
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -121,7 +121,9 @@ def detect_network():
         org = connection.get("org") or connection.get("isp") or d.get("org")
         asn = connection.get("asn") or d.get("asn")
         return {"org": org, "asn": f"AS{asn}" if asn and not str(asn).startswith("AS") else asn,
-                "country": d.get("country_code") or d.get("countryCode"), "provider": "ipwho.is"}
+                "country": d.get("country_code") or d.get("countryCode"),
+                "ip": d.get("ip"), "city": d.get("city"),
+                "provider": "ipwho.is"}
 
     def ipinfo(d):
         org = d.get("org")
@@ -130,7 +132,9 @@ def detect_network():
         match = re.match(r"^(AS\d+)\s+(.+)$", org)
         return {"org": match.group(2) if match else org,
                 "asn": match.group(1) if match else None,
-                "country": d.get("country"), "provider": "ipinfo.io"}
+                "country": d.get("country"),
+                "ip": d.get("ip"), "city": d.get("city"),
+                "provider": "ipinfo.io"}
 
     def freeipapi(d):
         org = d.get("asnOrganization")
@@ -139,13 +143,17 @@ def detect_network():
         asn = d.get("asn")
         return {"org": org,
                 "asn": f"AS{asn}" if asn and not str(asn).startswith("AS") else asn,
-                "country": d.get("countryCode"), "provider": "freeipapi.com"}
+                "country": d.get("countryCode"),
+                "ip": d.get("ipAddress"), "city": d.get("cityName"),
+                "provider": "freeipapi.com"}
 
     def ipapi(d):
         if d.get("error") or not d.get("org"):
             return None
         return {"org": d.get("org"), "asn": d.get("asn"),
-                "country": d.get("country_code"), "provider": "ipapi.co"}
+                "country": d.get("country_code"),
+                "ip": d.get("ip"), "city": d.get("city"),
+                "provider": "ipapi.co"}
 
     providers.append(("https://free.freeipapi.com/api/json", freeipapi))
     providers.append(("https://ipwho.is/", ipwhois))

@@ -1,6 +1,6 @@
 // GENERATED FILE - do not edit. Regenerate: cd worker && npm run build:data
 // Sources: servers.json, isp-rules.json, VERSION at the repo root.
-export const APP_VERSION = "2.2.2";
+export const APP_VERSION = "2.3.0";
 export const SERVERS = [
   {
     "name": "ABCMovies",

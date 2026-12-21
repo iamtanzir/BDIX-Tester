@@ -429,7 +429,8 @@ class FtpTests(unittest.TestCase):
 class DetectNetworkTests(unittest.TestCase):
     def test_first_successful_provider_wins(self):
         payloads = {
-            "freeipapi": {"asnOrganization": "Example ISP", "asn": 64500, "countryCode": "BD"},
+            "freeipapi": {"asnOrganization": "Example ISP", "asn": 64500, "countryCode": "BD",
+                          "ipAddress": "203.0.113.7", "cityName": "Dhaka"},
             "ipwho.is": {"success": True, "connection": {"org": "Other ISP", "asn": 1}, "country_code": "BD"},
         }
 
@@ -445,6 +446,8 @@ class DetectNetworkTests(unittest.TestCase):
         self.assertEqual(result["org"], "Example ISP")
         self.assertEqual(result["asn"], "AS64500")
         self.assertEqual(result["country"], "BD")
+        self.assertEqual(result["ip"], "203.0.113.7")
+        self.assertEqual(result["city"], "Dhaka")
         self.assertEqual(result["provider"], "freeipapi.com")
 
     def test_fallback_to_second_provider(self):

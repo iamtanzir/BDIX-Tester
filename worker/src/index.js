@@ -111,6 +111,8 @@ export async function detectNetwork(fetchImpl = fetch) {
         org: d.asnOrganization,
         asn: d.asn ? `AS${d.asn}` : null,
         country: d.countryCode,
+        ip: d.ipAddress || null,
+        city: d.cityName || null,
         provider: 'freeipapi.com',
       },
     },
@@ -120,6 +122,8 @@ export async function detectNetwork(fetchImpl = fetch) {
         org: d.connection?.org || d.connection?.isp || d.org,
         asn: d.connection?.asn || d.asn,
         country: d.country_code || d.countryCode,
+        ip: d.ip || null,
+        city: d.city || null,
         provider: 'ipwho.is',
       },
     },
@@ -128,12 +132,22 @@ export async function detectNetwork(fetchImpl = fetch) {
       parse: (d) => {
         if (!d.org) return false;
         const match = d.org.match(/^(AS\d+)\s+(.+)$/);
-        return { org: match ? match[2] : d.org, asn: match ? match[1] : null, country: d.country, provider: 'ipinfo.io' };
+        return {
+          org: match ? match[2] : d.org,
+          asn: match ? match[1] : null,
+          country: d.country,
+          ip: d.ip || null,
+          city: d.city || null,
+          provider: 'ipinfo.io',
+        };
       },
     },
     {
       url: 'https://ipapi.co/json/',
-      parse: (d) => !d.error && d.org && { org: d.org, asn: d.asn, country: d.country_code, provider: 'ipapi.co' },
+      parse: (d) => !d.error && d.org && {
+        org: d.org, asn: d.asn, country: d.country_code,
+        ip: d.ip || null, city: d.city || null, provider: 'ipapi.co',
+      },
     },
   ];
 
@@ -215,6 +229,8 @@ export default {
           org: cf.asOrganization || null,
           asn: cf.asn ? `AS${cf.asn}` : null,
           country: cf.country || null,
+          city: cf.city || null,
+          ip: request.headers.get('CF-Connecting-IP') || null,
           provider: 'cloudflare-request-cf',
         });
       }

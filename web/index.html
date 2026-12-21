@@ -51,6 +51,19 @@
     border-radius: 12px; padding: .55rem .7rem;
   }
   .network label { color: var(--muted); font-size: .82rem; }
+  .connection { background: var(--panel); border: 1px solid #232b3a; border-radius: 12px; padding: .7rem .8rem; max-width: 900px; margin: .35rem auto .7rem; }
+  .conn-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin-bottom: .5rem; }
+  .conn-title { color: var(--muted); font-size: .72rem; letter-spacing: .8px; text-transform: uppercase; font-weight: 700; }
+  .conn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .45rem; }
+  .metric { background: var(--panel-2); border: 1px solid #2a3242; border-radius: 9px; padding: .4rem .6rem; min-width: 0; }
+  .metric span { display: block; color: var(--muted); font-size: .66rem; letter-spacing: .7px; text-transform: uppercase; }
+  .metric b { display: block; font-size: .88rem; margin-top: .15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .small { padding: .32rem .8rem; font-size: .8rem; }
+  .conn-note { color: var(--muted); font-size: .72rem; margin: .5rem 0 0; }
+  .benefits { max-width: 900px; margin: .8rem auto 0; }
+  .benefits h2 { font-size: 1rem; margin: 0 0 .3rem; }
+  .benefits ul { list-style: none; padding: 0; margin: .4rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .4rem; }
+  .benefits li { background: var(--panel); border: 1px solid #232b3a; border-radius: 10px; padding: .45rem .6rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .82rem; }
   select, #search {
     background: var(--panel-2); border: 1px solid #2a3242; color: var(--text); border-radius: 9px;
     padding: .45rem .6rem;
@@ -120,6 +133,30 @@
     <span id="detect-note" class="bar-label" style="margin:0"></span>
   </div>
 
+  <div class="connection" aria-label="Your connection">
+    <div class="conn-head">
+      <span class="conn-title">Your connection</span>
+      <button class="ghost small" id="speed-btn">Run speed test</button>
+    </div>
+    <div class="conn-grid">
+      <div class="metric"><span>Public IP</span><b id="m-ip">detecting…</b></div>
+      <div class="metric"><span>ISP</span><b id="m-isp">detecting…</b></div>
+      <div class="metric"><span>ASN</span><b id="m-asn">–</b></div>
+      <div class="metric"><span>Location</span><b id="m-loc">–</b></div>
+      <div class="metric"><span>Ping</span><b id="m-ping">–</b></div>
+      <div class="metric"><span>Jitter</span><b id="m-jitter">–</b></div>
+      <div class="metric"><span>Download</span><b id="m-down">–</b></div>
+      <div class="metric"><span>Upload</span><b id="m-up">–</b></div>
+    </div>
+    <p class="conn-note">Ping is measured to this dashboard server; speed is measured against Cloudflare's public speed endpoints — an estimate, not your ISP's plan speed.</p>
+  </div>
+
+  <section class="benefits" id="benefits" hidden>
+    <h2>What your ISP gives you</h2>
+    <p class="bar-label" id="benefits-summary" style="text-align:left;margin:0"></p>
+    <ul id="benefits-list"></ul>
+  </section>
+
   <div class="actions">
     <button id="test-btn" disabled>Test visible servers</button>
     <button class="ghost" id="retest-btn" hidden>Test again</button>
@@ -171,6 +208,7 @@ const state = {
   filter: 'all',
   search: '',
   detected: null,
+  detectedOrg: null,
   country: null,
   networkChoice: 'auto',
   testToken: 0,
@@ -315,6 +353,108 @@ function mapDetectedNetwork(text, asn) {
   return null;
 }
 
+function effectiveIsp() {
+  if (state.networkChoice === 'auto') {
+    if (state.detected) return state.detected;
+    // An unmapped ISP still gets an honest summary on a BD connection.
+    return state.detectedOrg && state.country === 'BD' ? state.detectedOrg : null;
+  }
+  if (state.networkChoice === 'all') return null;
+  return state.networkChoice;
+}
+
+function renderBenefits() {
+  const isp = effectiveIsp();
+  const section = $('#benefits');
+  if (!isp) { section.hidden = true; return; }
+  section.hidden = false;
+  const own = state.servers.filter((s) => s.scope === 'isp' && normalise(s.isp) === normalise(isp));
+  const byCat = {};
+  own.forEach((s) => { byCat[s.category] = (byCat[s.category] || 0) + 1; });
+  const catText = Object.entries(byCat).map(([c, n]) => `${n} ${c}`).join(' · ');
+  $('#benefits-summary').textContent = own.length
+    ? `${isp}: ${own.length} ISP-specific server(s) in our list${catText ? ` (${catText})` : ''}, plus every public BDIX server.`
+    : `${isp}: no ISP-specific servers are listed yet, but every public BDIX server is available to you.`;
+  $('#benefits-list').innerHTML = own.map((s) => `<li>
+      <span>${esc(s.name)}</span>
+      <span style="display:flex;gap:.35rem;align-items:center;flex-shrink:0">
+        <span class="badge cat-${esc(categoryClass(s.category))}">${esc(s.category)}</span>
+        <a class="visit" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Visit ↗</a>
+      </span>
+    </li>`).join('');
+}
+
+async function measurePing(samples = 5) {
+  const times = [];
+  for (let i = 0; i < samples; i++) {
+    const started = performance.now();
+    try {
+      const res = await fetch('/healthz', { cache: 'no-store' });
+      await res.text();
+      times.push(performance.now() - started);
+    } catch (_) { /* drop the sample */ }
+  }
+  if (!times.length) return null;
+  const avg = times.reduce((a, b) => a + b, 0) / times.length;
+  const jitter = times.length > 1 ? Math.max(...times) - Math.min(...times) : 0;
+  return { avg, jitter, samples: times.length };
+}
+
+async function measureDownload(bytes = 10_000_000) {
+  const started = performance.now();
+  const res = await fetch(`https://speed.cloudflare.com/__down?bytes=${bytes}`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  let received = 0;
+  const reader = res.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    received += value.byteLength;
+  }
+  const seconds = (performance.now() - started) / 1000;
+  if (!received || !seconds) throw new Error('no data received');
+  return { mbps: (received * 8) / seconds / 1e6, bytes: received, seconds };
+}
+
+async function measureUpload(bytes = 2_000_000) {
+  const payload = new Uint8Array(bytes);
+  for (let offset = 0; offset < bytes; offset += 65536) {
+    crypto.getRandomValues(payload.subarray(offset, Math.min(offset + 65536, bytes)));
+  }
+  const started = performance.now();
+  const res = await fetch('https://speed.cloudflare.com/__up', { method: 'POST', body: payload });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const seconds = (performance.now() - started) / 1000;
+  if (!seconds) throw new Error('no time measured');
+  return { mbps: (bytes * 8) / seconds / 1e6, seconds };
+}
+
+function showPing(result) {
+  $('#m-ping').textContent = result ? `${Math.round(result.avg)} ms` : 'unavailable';
+  $('#m-jitter').textContent = result ? `${Math.round(result.jitter)} ms` : '–';
+}
+
+async function runSpeedTest() {
+  const btn = $('#speed-btn');
+  btn.disabled = true;
+  btn.textContent = 'Testing…';
+  ['#m-ping', '#m-jitter', '#m-down', '#m-up'].forEach((s) => { $(s).textContent = '…'; });
+  try {
+    showPing(await measurePing());
+    try {
+      const down = await measureDownload();
+      $('#m-down').textContent = `${down.mbps.toFixed(1)} Mbps`;
+    } catch (_) { $('#m-down').textContent = 'blocked'; }
+    try {
+      const up = await measureUpload();
+      $('#m-up').textContent = `${up.mbps.toFixed(1)} Mbps`;
+    } catch (_) { $('#m-up').textContent = 'blocked'; }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Run speed test';
+  }
+}
+
 async function detectNetwork() {
   const note = $('#detect-note');
   note.textContent = 'Detecting…';
@@ -322,23 +462,23 @@ async function detectNetwork() {
     async () => {
       const r = await fetch('https://free.freeipapi.com/api/json/', { cache: 'no-store' });
       const d = await r.json();
-      return { org: d.asnOrganization, asn: d.asn ? `AS${d.asn}` : null, country: d.countryCode, success: !!d.asnOrganization };
+      return { org: d.asnOrganization, asn: d.asn ? `AS${d.asn}` : null, country: d.countryCode, ip: d.ipAddress, city: d.cityName, success: !!d.asnOrganization };
     },
     async () => {
       const r = await fetch('https://ipinfo.io/json/', { cache: 'no-store' });
       const d = await r.json();
       const match = d.org ? d.org.match(/^(AS\d+)\s+(.+)$/) : null;
-      return { org: match ? match[2] : d.org, asn: match ? match[1] : null, country: d.country, success: !!d.org };
+      return { org: match ? match[2] : d.org, asn: match ? match[1] : null, country: d.country, ip: d.ip, city: d.city, success: !!d.org };
     },
     async () => {
       const r = await fetch('https://ipwho.is/', { cache: 'no-store' });
       const d = await r.json();
-      return { org: d.connection?.org || d.connection?.isp || d.org, asn: d.connection?.asn || d.asn, country: d.country_code || d.countryCode, success: d.success !== false };
+      return { org: d.connection?.org || d.connection?.isp || d.org, asn: d.connection?.asn || d.asn, country: d.country_code || d.countryCode, ip: d.ip, city: d.city, success: d.success !== false };
     },
     async () => {
       const r = await fetch('https://ipapi.co/json/', { cache: 'no-store' });
       const d = await r.json();
-      return { org: d.org, asn: d.asn, country: d.country_code, success: !d.error };
+      return { org: d.org, asn: d.asn, country: d.country_code, ip: d.ip, city: d.city, success: !d.error };
     },
   ];
   const providers = !isHosted
@@ -349,7 +489,13 @@ async function detectNetwork() {
       const d = await Promise.race([provider(), new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 6000))]);
       if (!d || !d.success || !d.org) continue;
       state.country = d.country || null;
+      state.detectedOrg = d.org || null;
       state.detected = mapDetectedNetwork(d.org, d.asn);
+      $('#m-ip').textContent = d.ip || '–';
+      $('#m-isp').textContent = d.org || '–';
+      $('#m-asn').textContent = d.asn || '–';
+      $('#m-loc').textContent = [d.city, d.country].filter(Boolean).join(', ') || '–';
+      renderBenefits();
       if (state.country && state.country !== 'BD') {
         if (!isHosted) {
           $('#mode-notice').hidden = false;
@@ -409,9 +555,11 @@ async function init() {
   $('#network').value = 'auto';
   $('#test-btn').disabled = false;
 
-  $('#network').addEventListener('change', (e) => { state.networkChoice = e.target.value; resetRows(); });
+  $('#network').addEventListener('change', (e) => { state.networkChoice = e.target.value; resetRows(); renderBenefits(); });
   $('#test-btn').addEventListener('click', runAll);
   $('#retest-btn').addEventListener('click', runAll);
+  $('#speed-btn').addEventListener('click', runSpeedTest);
+  measurePing().then(showPing);
   $('#search').addEventListener('input', (e) => { state.search = e.target.value; applyViewFilter(); });
   $$('.filter-btn').forEach((b) => b.addEventListener('click', () => {
     state.filter = b.dataset.f;

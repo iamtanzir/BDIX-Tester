@@ -76,8 +76,10 @@ test('GET /api/servers and /api/isp-rules', async () => {
 });
 
 test('/api/detect-network prefers Cloudflare request.cf (visitor ISP)', async () => {
-  const request = new Request('https://bdix.example/api/detect-network');
-  request.cf = { asOrganization: 'Visitor ISP', asn: 64500, country: 'BD' };
+  const request = new Request('https://bdix.example/api/detect-network', {
+    headers: { 'CF-Connecting-IP': '203.0.113.9' },
+  });
+  request.cf = { asOrganization: 'Visitor ISP', asn: 64500, country: 'BD', city: 'Dhaka' };
   const res = await worker.fetch(request, {}, {});
   assert.equal(res.status, 200);
   const body = await res.json();
@@ -85,6 +87,8 @@ test('/api/detect-network prefers Cloudflare request.cf (visitor ISP)', async ()
   assert.equal(body.org, 'Visitor ISP');
   assert.equal(body.asn, 'AS64500');
   assert.equal(body.country, 'BD');
+  assert.equal(body.city, 'Dhaka');
+  assert.equal(body.ip, '203.0.113.9');
 });
 
 test('GET / serves the ASSETS binding', async () => {
@@ -153,12 +157,15 @@ test('/api/test returns an honest FTP-unavailable result', async () => {
 
 test('detectNetwork normalizes the first working provider', async () => {  const fetchStub = async (url) => {
     if (String(url).includes('freeipapi')) {
-      return jsonResponse({ asnOrganization: 'Example ISP', asn: 64500, countryCode: 'BD' });
+      return jsonResponse({ asnOrganization: 'Example ISP', asn: 64500, countryCode: 'BD', ipAddress: '203.0.113.7', cityName: 'Dhaka' });
     }
     throw new Error('should not be reached');
   };
   const result = await detectNetwork(fetchStub);
-  assert.deepEqual(result, { org: 'Example ISP', asn: 'AS64500', country: 'BD', provider: 'freeipapi.com' });
+  assert.deepEqual(result, {
+    org: 'Example ISP', asn: 'AS64500', country: 'BD',
+    ip: '203.0.113.7', city: 'Dhaka', provider: 'freeipapi.com',
+  });
 });
 
 test('detectNetwork falls back and reports failure honestly', async () => {
