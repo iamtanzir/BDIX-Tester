@@ -8,7 +8,7 @@
 ## Done (verified)
 
 - Regression suite, 40 tests, stdlib only and fully offline (fake HTTP/FTP) — evidence: `python -W error::ResourceWarning -m unittest discover -s tests` → `Ran 40 tests ... OK` (2026-12-21)
-- CI workflow `.github/workflows/tests.yml` (Ubuntu + Windows, Python 3.12) exists on `main`; its run result is not yet confirmed from this machine (no `gh` CLI) → see Next move
+- CI workflow `.github/workflows/tests.yml` (Ubuntu + Windows, Python 3.12) — evidence: GitHub Actions run `50746004303` for commit `09052ec`: **Success** (both jobs; Ubuntu 11s). Path filter added after it so docs-only commits skip CI.
 - `--limit N` and `--cache`/`--cache-ttl`/`--cache-file` for fast partial runs — evidence: second run printed `Cached: 1` in `0.0s` (2026-12-21)
 - Strict verification semantics: HTTP must be real 2xx/3xx, FTP requires anonymous login by default; ISP-aware default view with manual override
 - Render-ready web dashboard (`render.yaml`, `Procfile`, `/healthz`, 10-min keep-alive) with browser E2E evidence 2026-12-11: 79 visible → 19 verified / 2 blocked / 58 failed, 0 console errors
@@ -16,11 +16,11 @@
 
 ## Next move
 
-1. Push the pending 2.1.0 commit, then confirm the CI run on GitHub Actions and record its run id here.
-2. Owner action: deploy to Render (needs the owner's Render account), then smoke the live URL and `/healthz`.
+1. Deploy to Render (owner action: Render account) and smoke `/healthz` on the live URL.
+2. Run the dashboard on a Bangladesh ISP line to record real BDIX reachability.
 
 ## Blockers / not testable here
 
-- CI run id — verify at `github.com/iamtanzir/BDIX-Tester/actions` after the push (no `gh` CLI installed here).
 - Render live check — needs the owner's Render account/deployment URL; verify by opening the service URL and `/healthz`.
 - Real BDIX reachability from a Bangladesh ISP line — verify by running `python bdix_tester.py web` on a BD connection (this machine is not on a BD ISP).
+- CI run for the path-filter workflow commit — verify at `github.com/iamtanzir/BDIX-Tester/actions` (no `gh` CLI installed here).

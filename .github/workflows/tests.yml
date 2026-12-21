@@ -3,6 +3,18 @@ name: Tests
 on:
   push:
     branches: [main]
+    paths:
+      - 'bdix_tester.py'
+      - 'tests/**'
+      - 'web/**'
+      - 'isp-rules.json'
+      - 'servers.json'
+      - 'community-servers.json'
+      - 'render.yaml'
+      - 'Procfile'
+      - 'requirements.txt'
+      - 'VERSION'
+      - '.github/workflows/tests.yml'
   pull_request:
 
 jobs:
@@ -24,6 +36,5 @@ jobs:
           python bdix_tester.py list --type ftp
       - name: Unit + integration tests (stdlib unittest, offline fakes)
         run: python -m unittest discover -s tests -v
-      - name: Impeccable detector (non-pinned findings only)
-        continue-on-error: true
-        run: npx -y impeccable detect web/index.html
+      - name: Impeccable detector (non-pinned findings only, non-blocking)
+        run: npx -y impeccable detect web/index.html || true
