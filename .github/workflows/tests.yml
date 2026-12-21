@@ -15,6 +15,7 @@ on:
       - 'requirements.txt'
       - 'VERSION'
       - 'worker/**'
+      - 'wrangler.toml'
       - '.github/workflows/tests.yml'
   pull_request:
 

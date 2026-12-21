@@ -1,7 +1,12 @@
 # Cloudflare Workers configuration for BDIX-Tester.
-# Deploy from this directory: npx wrangler deploy
+# Lives at the repo root so connecting the GitHub repo to Cloudflare
+# Workers Builds works with the defaults: npx wrangler deploy
+#
+#   npx wrangler deploy            # deploy (from repo root)
+#   npx wrangler dev               # local preview (workerd)
+#   npx wrangler deploy --dry-run   # validate without uploading
 name = "bdix-tester"
-main = "src/index.js"
+main = "worker/src/index.js"
 compatibility_date = "2026-12-01"
 
 # Serve the same dashboard as the Python version.
@@ -10,6 +15,6 @@ compatibility_date = "2026-12-01"
 # unmatched paths (/api/*, /healthz) itself with an empty 404 and the
 # Worker never runs.
 [assets]
-directory = "../web"
+directory = "web"
 binding = "ASSETS"
 run_worker_first = true

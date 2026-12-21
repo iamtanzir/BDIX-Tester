@@ -68,3 +68,9 @@ Append-only. Newest last. A new entry supersedes an old one; never rewrite histo
 - **Decision:** set `run_worker_first = true` in `worker/wrangler.toml`, and make non-API paths fall back to `ASSETS` explicitly (API paths keep a JSON 404).
 - **Why:** the live deployment `https://bdix-tester.tanzir-ahmed.workers.dev/` served the dashboard but returned an empty 404 for `/healthz` and every `/api/*` path (browser probe, 2026-12-21) — the assets layer answered before the Worker. Default assets-first behaviour was wrong for this design in practice.
 - **Rejected:** relying on the default assets-first configuration (proven broken on the live deployment), moving the API to a separate Worker (needless split).
+
+## 2026-12-21 — One wrangler config at the repo root (v2.2.2)
+
+- **Decision:** `wrangler.toml` lives at the repo root; `worker/wrangler.toml` is removed; worker npm scripts use `--config ../wrangler.toml`.
+- **Why:** Cloudflare Workers Builds runs `npx wrangler deploy` from the repo root by default. A config buried in `worker/` meant the git-integration deploy did not ship the Worker code (live URL answered empty 404 from assets). A root config makes `git push` deploys work with the defaults.
+- **Rejected:** keeping two configs (drift), depending only on a dashboard "root directory" setting (fragile and invisible in the repo).

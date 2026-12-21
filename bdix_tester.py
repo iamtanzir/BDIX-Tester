@@ -50,7 +50,7 @@ import webbrowser
 from urllib.parse import urlparse
 
 APP_NAME = "BDIX-Tester"
-_FALLBACK_VERSION = "2.2.1"
+_FALLBACK_VERSION = "2.2.2"
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
