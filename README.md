@@ -56,6 +56,10 @@ Options:
   --isp ISP                 public BDIX servers + servers owned by this ISP
   --timeout SEC             per-request timeout (default 6)
   --workers N               concurrent probes (default 24; >= 8 recommended)
+  --limit N                 test only the first N servers after filters
+  --cache                   reuse results from --cache-file newer than --cache-ttl
+  --cache-ttl SECONDS       cache freshness (default 3600)
+  --cache-file FILE         cache path (default .bdix-cache.json, gitignored)
   --community               use community-servers.json instead of servers.json
   --via-ssh USER@HOST       probe *through* a Bangladesh VPS via SSH (see below)
   --insecure-https          (advanced) skip TLS verification for HTTPS over --via-ssh

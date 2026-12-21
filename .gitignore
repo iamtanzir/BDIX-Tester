@@ -15,3 +15,7 @@ report*.csv
 
 # Impeccable local config (shared .impeccable/ artifacts stay committable)
 .impeccable/config.local.json
+
+# CLI result cache (--cache)
+.bdix-cache.json
+.bdix-cache.json.tmp

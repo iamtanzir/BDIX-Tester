@@ -221,6 +221,18 @@ class FakeResponse:
         return False
 
 
+class VersionTests(unittest.TestCase):
+    def test_version_is_semver_and_matches_version_file(self):
+        self.assertRegex(bt.APP_VERSION, r"^\d+\.\d+\.\d+$")
+        with open(REPO_ROOT / "VERSION", encoding="utf-8") as fh:
+            self.assertEqual(fh.read().strip(), bt.APP_VERSION)
+
+    def test_missing_version_file_falls_back(self):
+        import bdix_tester
+        with mock.patch.object(bdix_tester, "BASE_DIR", tempfile.gettempdir()):
+            self.assertEqual(bdix_tester._read_version(), bdix_tester._FALLBACK_VERSION)
+
+
 # ------------------------------------------------------------- data layer
 
 class NormalizeEntryTests(unittest.TestCase):
@@ -534,6 +546,83 @@ class ListMarkdownTests(unittest.TestCase):
             with contextlib.redirect_stdout(out):
                 bt.cmd_list(args, bt.Console(False))
         self.assertIn("A\\|B", out.getvalue())
+
+
+class LimitAndCacheTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def _run(self, argv):
+        args = bt.build_parser().parse_args(argv)
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = bt.cmd_test(args, bt.Console(False))
+        return code, out.getvalue(), err.getvalue()
+
+    def _servers_file(self, count=3):
+        port = closed_tcp_port()
+        return write_json(self.tmp.name, "limit.json", [
+            {"name": f"S{i}", "url": f"http://127.0.0.1:{port}/{i}", "category": "Movie"}
+            for i in range(count)
+        ])
+
+    def test_limit_only_tests_first_n(self):
+        path = self._servers_file(3)
+        code, out, _ = self._run(["--data", path, "--no-ftp", "--timeout", "1", "--limit", "1"])
+        self.assertEqual(code, 0)
+        self.assertIn("Testing 1 servers", out)
+        self.assertIn("S0", out)
+        self.assertNotIn("S1", out)
+        self.assertNotIn("S2", out)
+
+    def test_limit_zero_is_rejected(self):
+        path = self._servers_file(3)
+        code, _, err = self._run(["--data", path, "--no-ftp", "--limit", "0"])
+        self.assertEqual(code, 2)
+        self.assertIn("--limit must be a positive number", err)
+
+    def test_cache_reuses_fresh_results(self):
+        with FakeHTTPServer() as fake:
+            path = write_json(self.tmp.name, "cache.json", [
+                {"name": "Local", "url": f"http://127.0.0.1:{fake.port}/ok", "category": "Movie"},
+            ])
+            cache_file = os.path.join(self.tmp.name, "cache-store.json")
+            code, out, _ = self._run(["--data", path, "--no-ftp", "--cache",
+                                      "--cache-file", cache_file, "--timeout", "3"])
+            self.assertEqual(code, 0)
+            self.assertIn("Up: 1", out)
+            self.assertNotIn("Cached:", out)
+        # The server is gone; the cached result must still answer.
+        code, out, _ = self._run(["--data", path, "--no-ftp", "--cache",
+                                  "--cache-file", cache_file, "--timeout", "2"])
+        self.assertEqual(code, 0)
+        self.assertIn("Cached: 1", out)
+        self.assertIn("Up: 1", out)
+
+    def test_expired_cache_is_ignored(self):
+        with FakeHTTPServer() as fake:
+            path = write_json(self.tmp.name, "cache2.json", [
+                {"name": "Local", "url": f"http://127.0.0.1:{fake.port}/ok", "category": "Movie"},
+            ])
+            cache_file = os.path.join(self.tmp.name, "cache-store2.json")
+            self._run(["--data", path, "--no-ftp", "--cache",
+                       "--cache-file", cache_file, "--timeout", "3"])
+        code, out, _ = self._run(["--data", path, "--no-ftp", "--cache",
+                                  "--cache-file", cache_file, "--cache-ttl", "0",
+                                  "--timeout", "1"])
+        self.assertEqual(code, 0)
+        self.assertNotIn("Cached:", out)
+
+    def test_corrupt_cache_file_is_ignored(self):
+        path = self._servers_file(1)
+        cache_file = os.path.join(self.tmp.name, "broken-cache.json")
+        with open(cache_file, "w", encoding="utf-8") as fh:
+            fh.write("{not json")
+        code, out, _ = self._run(["--data", path, "--no-ftp", "--cache",
+                                  "--cache-file", cache_file, "--timeout", "1"])
+        self.assertEqual(code, 0)
+        self.assertIn("Total: 1", out)
 
 
 # ------------------------------------------------------------- web server

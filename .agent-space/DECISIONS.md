@@ -1,0 +1,52 @@
+# DECISIONS
+
+Append-only. Newest last. A new entry supersedes an old one; never rewrite history.
+
+## 2026-12-11 — Self-hosted, ad-free dashboard with original code
+
+- **Decision:** Build our own local dashboard (`web/index.html` served by `bdix_tester.py web`) instead of embedding or depending on bdix.link's page.
+- **Why:** the owner wants an ad-free tool; bdix.link's page is a third-party service and its code is not ours to copy.
+- **Rejected:** iframe/proxy of bdix.link (ads, fragile, not ours), a browser extension (needs per-site injection).
+
+## 2026-12-11 — Strict verification semantics
+
+- **Decision:** a server counts as verified only on a real HTTP 2xx/3xx, or an FTP banner plus a successful anonymous login. Word "verified", never "guaranteed".
+- **Why:** the owner reported that FTP servers shown as "open" did not actually work; a banner is not a working server. Nothing external can be guaranteed 100% forever, so we promise what we check, timestamped.
+- **Rejected:** any-response-is-open (the original bug), banner-only FTP as default.
+
+## 2026-12-11 — ISP-aware default view
+
+- **Decision:** detect the user's network, show public BDIX servers plus only the detected ISP's private servers; offer manual override and an all-networks view. Private RFC-1918 servers are never claimed reachable from outside their ISP.
+- **Why:** most false "open" entries are ISP-private servers that only work inside one ISP's LAN. Honest filtering beats a long misleading list.
+- **Rejected:** hide everything behind detection (breaks when detection fails), show everything by default (misleading).
+
+## 2026-12-11 — Impeccable design skill as the UI standard
+
+- **Decision:** install the official Impeccable skill globally (`npx impeccable install -y --providers=opencode --scope=global --force`) and wrap it in `impeccable-design` + a global AGENTS.md rule; bootstrap PRODUCT.md/DESIGN.md for this repo.
+- **Why:** consistent, auditable design process across all future apps, not ad-hoc styling.
+- **Note:** the owner-pinned hero eyebrow + gradient headline are kept as a documented brief-wins exception to the craft floor.
+
+## 2026-12-15 — Third-party attribution stays in NOTICE
+
+- **Decision:** keep Boranno Golder's BSD-3-Clause text in `NOTICE` (the separate `LICENSES/` file was removed); the repo's own `LICENSE` is MIT for the owner's code only.
+- **Why:** BSD-3-Clause requires retaining the copyright notice and license text when redistributing `community-servers.json`; relicensing it under MIT would violate it.
+- **Rejected:** deleting the attribution while keeping the data (license violation).
+
+## 2026-12-21 — Tests-first safety net before further change
+
+- **Decision:** add a stdlib unittest suite (fully offline fakes) and CI on Ubuntu + Windows before more features; fix everything it catches without removing or renaming any existing function.
+- **Why:** the owner's hard constraint is "কোনো ফাংশন নষ্ট করা যাবে না" (no function may break). Behavior must be pinned by tests, not memory.
+- **Caught and fixed:** `javascript:` URLs crashing port parsing, FTP socket leak on failed login, unclosed HTTPError, malformed-port `ValueError` in `split_host_port`.
+- **Rejected:** pytest/Docker dependency (breaks the zero-dependency promise).
+
+## 2026-12-21 — VERSION file as the single semver source
+
+- **Decision:** add `VERSION` (`2.1.0`) at the repo root; `bdix_tester.py` reads it (`_read_version()`) with a `2.1.0` fallback when the file is absent.
+- **Why:** Agent Harness requires one version number used by code, registry, tag and release. The fallback keeps the tool working when only the script is copied somewhere else.
+- **Rejected:** hard-coding the version in the script only (drifts), reading it from git tags at runtime (repo not always present).
+
+## 2026-12-21 — Agent Space as canonical session memory
+
+- **Decision:** keep project state in `.agent-space/` (STATE, ARTIFACTS, DECISIONS, HANDOFF) inside this repo, committed with the code.
+- **Why:** chat context is disposable; a fresh session must resume from facts with evidence, not guesses.
+- **Rejected:** scattered PLAN/STATUS files, chat-only memory.

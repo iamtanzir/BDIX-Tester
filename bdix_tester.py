@@ -50,10 +50,26 @@ import webbrowser
 from urllib.parse import urlparse
 
 APP_NAME = "BDIX-Tester"
-APP_VERSION = "2.0.0"
-USER_AGENT = f"{APP_NAME}/{APP_VERSION} (+https://github.com/iamtanzir/BDIX-Tester)"
+_FALLBACK_VERSION = "2.1.0"
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def _read_version() -> str:
+    """VERSION at the repo root is the single source; fall back when absent."""
+    try:
+        with open(os.path.join(BASE_DIR, "VERSION"), "r", encoding="utf-8") as fh:
+            value = fh.read().strip()
+        if re.match(r"^\d+\.\d+\.\d+$", value):
+            return value
+    except OSError:
+        pass
+    return _FALLBACK_VERSION
+
+
+APP_VERSION = _read_version()
+USER_AGENT = f"{APP_NAME}/{APP_VERSION} (+https://github.com/iamtanzir/BDIX-Tester)"
+
 DEFAULT_DATA_CANDIDATES = (
     os.path.join(BASE_DIR, "servers.json"),
     os.path.join(BASE_DIR, "BDIX-Servers"),
@@ -727,9 +743,33 @@ def filter_servers(servers, type_filter, name_regex, isp_filter=None):
     return out
 
 
+def load_cache(path: str) -> dict:
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def save_cache(path: str, cache: dict) -> None:
+    tmp = path + ".tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(cache, fh)
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
 def cmd_test(args, console):
     servers = load_servers(resolve_data_path(args))
     servers = filter_servers(servers, args.type, args.name, args.isp)
+    if args.limit is not None:
+        if args.limit <= 0:
+            print("error: --limit must be a positive number", file=sys.stderr)
+            return 2
+        servers = servers[:args.limit]
     if not servers:
         print("No servers match the given filters.", file=sys.stderr)
         return 2
@@ -741,22 +781,44 @@ def cmd_test(args, console):
     else:
         print(f"Testing {len(servers)} servers from this machine ...\n")
 
-    started = time.monotonic()
+    cache = load_cache(args.cache_file) if args.cache else {}
+    now = time.time()
     results = []
-    with cf.ThreadPoolExecutor(max_workers=args.workers) as pool:
-        futures = {
-            pool.submit(test_server, s, args.timeout, via,
-                        (not args.no_ftp_login), args.no_ftp, args.insecure_https): s
-            for s in servers
-        }
-        done = 0
-        for future in cf.as_completed(futures):
-            results.append(future.result())
-            done += 1
-            if args.progress:
-                print(f"\r  tested {done}/{len(servers)} ...", end="", flush=True)
+    pending = []
+    reused = 0
+    for server in servers:
+        entry = cache.get(server["url"])
+        if entry and now - float(entry.get("tested_at", 0)) <= args.cache_ttl:
+            cached = dict(entry.get("result") or {})
+            cached.update(server)  # keep current name/category/scope labels
+            cached["cached"] = True
+            results.append(cached)
+            reused += 1
+        else:
+            pending.append(server)
 
-    if args.progress:
+    started = time.monotonic()
+    if pending:
+        with cf.ThreadPoolExecutor(max_workers=args.workers) as pool:
+            futures = {
+                pool.submit(test_server, s, args.timeout, via,
+                            (not args.no_ftp_login), args.no_ftp, args.insecure_https): s
+                for s in pending
+            }
+            done = 0
+            for future in cf.as_completed(futures):
+                result = future.result()
+                results.append(result)
+                if args.cache:
+                    cache[result["url"]] = {"tested_at": now, "result": result}
+                done += 1
+                if args.progress:
+                    print(f"\r  tested {done}/{len(pending)} new ({reused} cached) ...",
+                          end="", flush=True)
+    if args.cache and pending:
+        save_cache(args.cache_file, cache)
+
+    if args.progress and pending:
         print("\n")
     results.sort(key=lambda r: (r["category"], r["name"].lower()))
     summary = summarize(results)
@@ -764,11 +826,13 @@ def cmd_test(args, console):
 
     print_table(console, results)
     print()
-    print(console.bold(
-        f"Total: {summary['total']}   Up: {summary['up']}   "
-        f"Blocked: {summary['blocked']}   Down: {summary['down']}   "
-        f"Avg HTTP latency: {summary['avg_http_latency_ms']} ms   "
-        f"({elapsed:.1f}s)"))
+    line = (f"Total: {summary['total']}   Up: {summary['up']}   "
+            f"Blocked: {summary['blocked']}   Down: {summary['down']}   "
+            f"Avg HTTP latency: {summary['avg_http_latency_ms']} ms   "
+            f"({elapsed:.1f}s)")
+    if reused:
+        line += f"   Cached: {reused}"
+    print(console.bold(line))
 
     if args.json:
         write_json_report(args.json, summary, results)
@@ -1014,6 +1078,15 @@ def build_parser():
                    help="per-request timeout in seconds (default 6)")
     p.add_argument("--workers", type=int, default=24,
                    help="concurrent tests (default 24)")
+    p.add_argument("--limit", type=int, default=None, metavar="N",
+                   help="test only the first N servers after filters")
+    p.add_argument("--cache", action="store_true",
+                   help="reuse results from --cache-file younger than --cache-ttl "
+                        "(coarse shortcut keyed by URL)")
+    p.add_argument("--cache-ttl", type=int, default=3600, metavar="SECONDS",
+                   help="cache freshness in seconds (default 3600)")
+    p.add_argument("--cache-file", default=".bdix-cache.json",
+                   help="cache file used by --cache (default .bdix-cache.json)")
     p.add_argument("--via-ssh", default=None, metavar="USER@HOST",
                    help="test through an SSH tunnel to a Bangladesh VPS "
                         "(e.g. --via-ssh root@1.2.3.4). Needs key-based ssh access.")
