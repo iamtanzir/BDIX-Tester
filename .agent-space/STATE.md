@@ -3,9 +3,11 @@
 - **Objective:** BDIX-Tester shipped and trustworthy: network-aware dashboard, strict verification, regression-tested CLI/web.
 - **Phase:** verifying
 - **Last checkpoint:** 2026-12-21
-- **Version:** 2.2.1 (`VERSION` at repo root is the single source; `APP_VERSION` reads it with a fallback)
+- **Version:** 2.2.2 (`VERSION` at repo root is the single source; `APP_VERSION` reads it with a fallback)
 
 ## Done (verified)
+
+- Git-integration deploy works: `wrangler.toml` moved to the repo root (Cloudflare Workers Builds default `npx wrangler deploy`), worker scripts use `--config ../wrangler.toml`. Evidence: root dry-run 30.29 KiB with ASSETS, CI run `50751961367`: **Success** (2026-12-21)
 
 - Cloudflare Worker deployment (`worker/`, `wrangler.toml` binds ASSETS to `web/`): same `/api` surface, `request.cf.asOrganization` for the visitor's ISP, honest FTP-skipped result. Evidence: 15/15 Node tests, `wrangler deploy --dry-run` (bundle 30.27 KiB), CI run `50748309305`: **Success** (2026-12-21)
 - Worker v2.2.1 routing fix (`run_worker_first`) verified in the real Workers runtime (`wrangler dev`/workerd): `/healthz`, `/api/servers`, `/api/isp-rules`, `/api/test`, `/` all 200 OK (2026-12-21); live redeploy at the workers.dev URL is owner-pending
@@ -24,6 +26,6 @@
 
 ## Blockers / not testable here
 
-- Live Worker deployment — exists at `https://bdix-tester.tanzir-ahmed.workers.dev/`; at probe time (v2.2.0, 2026-12-21) `/healthz` and all `/api/*` returned an empty 404 (assets-first bug, fixed in v2.2.1 via `run_worker_first`). Re-verify after redeploy: `/healthz` must be JSON and one `/api/test` must answer.
+- Live Worker deployment — exists at `https://bdix-tester.tanzir-ahmed.workers.dev/`; at probe time (v2.2.0, 2026-12-21) `/healthz` and all `/api/*` returned an empty 404 (assets-first bug, fixed in v2.2.1 via `run_worker_first`; v2.2.2 adds root wrangler config for git deploys). Re-verify after redeploy: `/healthz` must be JSON and one `/api/test` must answer.
 - Render live check — needs the owner's Render account/deployment URL; verify by opening the service URL and `/healthz`.
 - Real BDIX reachability from a Bangladesh ISP line — verify by running `python bdix_tester.py web` on a BD connection (this machine is not on a BD ISP).
