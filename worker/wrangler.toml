@@ -6,6 +6,10 @@ compatibility_date = "2026-12-01"
 
 # Serve the same dashboard as the Python version.
 # ASSETS is handed to the Worker; "/" returns web/index.html.
+# run_worker_first is required: without it the assets layer answers
+# unmatched paths (/api/*, /healthz) itself with an empty 404 and the
+# Worker never runs.
 [assets]
 directory = "../web"
 binding = "ASSETS"
+run_worker_first = true

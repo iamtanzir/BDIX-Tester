@@ -23,5 +23,6 @@
 
 ## Blockers / not testable here
 
+- Live Worker deployment — exists at `https://bdix-tester.tanzir-ahmed.workers.dev/`; at probe time (v2.2.0, 2026-12-21) `/healthz` and all `/api/*` returned an empty 404 (assets-first bug, fixed in v2.2.1 via `run_worker_first`). Re-verify after redeploy: `/healthz` must be JSON and one `/api/test` must answer.
 - Render live check — needs the owner's Render account/deployment URL; verify by opening the service URL and `/healthz`.
 - Real BDIX reachability from a Bangladesh ISP line — verify by running `python bdix_tester.py web` on a BD connection (this machine is not on a BD ISP).

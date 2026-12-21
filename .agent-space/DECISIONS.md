@@ -62,3 +62,9 @@ Append-only. Newest last. A new entry supersedes an old one; never rewrite histo
 - **Decision:** add `worker/` (JS) that serves the same dashboard through the `ASSETS` binding and the same `/api` shape, with HTTP-only checks. FTP is returned as `skipped` with an explicit reason. `worker/src/data.js` is generated from `servers.json`, `isp-rules.json` and `VERSION`. `/api/detect-network` uses `request.cf.asOrganization` (the visitor's ISP on Cloudflare) and falls back to external lookups only in local/dev.
 - **Why:** a Cloudflare Worker has no real FTP data channel, and faking a banner-only "open" was the exact bug the owner reported. Visitor-ISP detection from Cloudflare metadata is more accurate than an external lookup from the Worker's egress.
 - **Rejected:** porting the Python server with Pyodide (heavy, unsupported for raw sockets), pretending FTP works in the Worker, duplicating the server list by hand (generated + drift test instead).
+
+## 2026-12-21 — Assets must not swallow Worker routes (v2.2.1)
+
+- **Decision:** set `run_worker_first = true` in `worker/wrangler.toml`, and make non-API paths fall back to `ASSETS` explicitly (API paths keep a JSON 404).
+- **Why:** the live deployment `https://bdix-tester.tanzir-ahmed.workers.dev/` served the dashboard but returned an empty 404 for `/healthz` and every `/api/*` path (browser probe, 2026-12-21) — the assets layer answered before the Worker. Default assets-first behaviour was wrong for this design in practice.
+- **Rejected:** relying on the default assets-first configuration (proven broken on the live deployment), moving the API to a separate Worker (needless split).

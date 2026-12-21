@@ -104,8 +104,15 @@ test('non-GET is rejected', async () => {
   assert.equal(res.status, 405);
 });
 
-test('unknown paths and unknown server names are 404', async () => {
+test('unknown paths: API 404 as JSON, other paths fall back to assets', async () => {
+  const api = await call('/api/nope');
+  assert.equal(api.status, 404);
+  assert.match(api.headers.get('content-type'), /application\/json/);
   assert.equal((await call('/nope')).status, 404);
+  const env = { ASSETS: { fetch: async (req) => new Response(`asset:${new URL(req.url).pathname}`, { status: 200 }) } };
+  const asset = await call('/favicon.ico', env);
+  assert.equal(asset.status, 200);
+  assert.equal(await asset.text(), 'asset:/favicon.ico');
   assert.equal((await call('/api/test?name=__missing__')).status, 404);
 });
 

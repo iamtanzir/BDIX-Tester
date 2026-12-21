@@ -182,6 +182,15 @@ async function serveAsset(request, env) {
   return json({ error: 'dashboard assets are not configured (bind ASSETS to web/)' }, 500);
 }
 
+function finalFallback(request, env) {
+  // Non-API paths are static assets (dashboard, icons, ...). With
+  // run_worker_first the Worker sees every request, so hand them back.
+  if (env?.ASSETS && typeof env.ASSETS.fetch === 'function') {
+    return env.ASSETS.fetch(request);
+  }
+  return json({ error: 'not found' }, 404);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -226,6 +235,7 @@ export default {
       const ftp = ftpUnavailableResult();
       return json({ name: server.name, verdict: verdictFor(http, ftp), http, ftp });
     }
-    return json({ error: 'not found' }, 404);
+    if (path.startsWith('/api/')) return json({ error: 'not found' }, 404);
+    return finalFallback(request, env);
   },
 };
