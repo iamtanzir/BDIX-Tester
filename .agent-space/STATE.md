@@ -3,9 +3,12 @@
 - **Objective:** BDIX-Tester shipped and trustworthy: network-aware dashboard, strict verification, regression-tested CLI/web.
 - **Phase:** verifying
 - **Last checkpoint:** 2026-12-21
-- **Version:** 2.2.2 (`VERSION` at repo root is the single source; `APP_VERSION` reads it with a fallback)
+- **Version:** 2.3.1 (`VERSION` at repo root is the single source; `APP_VERSION` reads it with a fallback)
 
 ## Done (verified)
+
+- Connection profile (v2.3.0): any BD ISP auto-detected live (org/ASN/public IP/city), ping+jitter to the dashboard, download/upload against Cloudflare speed endpoints, ISP-owned servers listed as benefits. Evidence: browser E2E on AS24323 (Aamra Networks Limited, IP 202.74.246.1, Dhaka/Gulshan) → 232.6 Mbps down / 177.0 Mbps up / 5 ms ping / 3 ms jitter; CI run `50753548982`: **Success**
+- Full ISP/location values in the metrics (v2.3.1): values wrap with a hover title, no ellipsis. Evidence: browser check `ispClipped=false`, `locClipped=false`; CI run `50754058289`: **Success**
 
 - Git-integration deploy works: `wrangler.toml` moved to the repo root (Cloudflare Workers Builds default `npx wrangler deploy`), worker scripts use `--config ../wrangler.toml`. Evidence: root dry-run 30.29 KiB with ASSETS, CI run `50751961367`: **Success** (2026-12-21)
 

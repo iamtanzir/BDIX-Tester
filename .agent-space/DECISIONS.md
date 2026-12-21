@@ -74,3 +74,15 @@ Append-only. Newest last. A new entry supersedes an old one; never rewrite histo
 - **Decision:** `wrangler.toml` lives at the repo root; `worker/wrangler.toml` is removed; worker npm scripts use `--config ../wrangler.toml`.
 - **Why:** Cloudflare Workers Builds runs `npx wrangler deploy` from the repo root by default. A config buried in `worker/` meant the git-integration deploy did not ship the Worker code (live URL answered empty 404 from assets). A root config makes `git push` deploys work with the defaults.
 - **Rejected:** keeping two configs (drift), depending only on a dashboard "root directory" setting (fragile and invisible in the repo).
+
+## 2026-12-21 — Connection profile and ISP benefits (v2.3.0)
+
+- **Decision:** detect any Bangladeshi ISP live (org, ASN, public IP, city/country), measure ping/jitter to the dashboard server and download/upload against Cloudflare's public speed endpoints **client-side**, and list the detected/selected ISP's own servers as "what your ISP gives you". Unmapped ISPs still get an honest summary on a BD connection.
+- **Why:** the owner asked for automatic per-ISP updating, real IP/speed/ping and what facilities the ISP provides, without maintaining a list of every ISP. Client-side speed measures the user's actual connection, not the datacenter's. ISP-owned servers are the facilities we can actually verify from our data.
+- **Rejected:** server-side speed test (measures host bandwidth), treating an unmapped ISP as absent (silent), presenting the estimate as the ISP's plan speed or as an official speedtest.
+
+## 2026-12-21 — Long metric values wrap, never ellipsize (v2.3.1)
+
+- **Decision:** ISP and location metrics wrap onto a second line with a hover `title`; no ellipsis truncation.
+- **Why:** the owner pointed at clipped values ('Aamra Network…', 'Dhaka (Gulshan…') and asked for the full view. Truncating the one piece of information the panel exists for defeats it.
+- **Rejected:** shrinking the font or hiding fields on small screens (loses information).
