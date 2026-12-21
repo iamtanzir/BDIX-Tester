@@ -23,4 +23,3 @@
 
 - Render live check — needs the owner's Render account/deployment URL; verify by opening the service URL and `/healthz`.
 - Real BDIX reachability from a Bangladesh ISP line — verify by running `python bdix_tester.py web` on a BD connection (this machine is not on a BD ISP).
-- CI run for the path-filter workflow commit — verify at `github.com/iamtanzir/BDIX-Tester/actions` (no `gh` CLI installed here).

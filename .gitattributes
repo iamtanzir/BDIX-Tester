@@ -1,0 +1,4 @@
+# Deterministic text bytes: LF everywhere, on every OS.
+# Artifact SHA256 in .agent-space/ARTIFACTS.md must identify one exact byte
+# sequence, not a platform-dependent checkout.
+* text=auto eol=lf
