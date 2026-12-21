@@ -50,3 +50,9 @@ Append-only. Newest last. A new entry supersedes an old one; never rewrite histo
 - **Decision:** keep project state in `.agent-space/` (STATE, ARTIFACTS, DECISIONS, HANDOFF) inside this repo, committed with the code.
 - **Why:** chat context is disposable; a fresh session must resume from facts with evidence, not guesses.
 - **Rejected:** scattered PLAN/STATUS files, chat-only memory.
+
+## 2026-12-21 — LF line endings for deterministic artifact hashes
+
+- **Decision:** add `.gitattributes` with `* text=auto eol=lf`; take registry SHA256 values from a fresh clone.
+- **Why:** Windows `core.autocrlf=true` checked text files out as CRLF while the index stores LF, so the same commit produced different bytes (and hashes) per platform. The registry must identify one exact byte sequence.
+- **Rejected:** hashing the local Windows working tree (not reproducible on Linux CI or another machine).

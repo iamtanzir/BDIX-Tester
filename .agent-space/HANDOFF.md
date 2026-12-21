@@ -1,7 +1,7 @@
 # HANDOFF
 
 - **Date:** 2026-12-21
-- **Commit:** `09052ec` (v2.1.0 release) + this docs/CI-tweak commit
+- **Commit:** `91914ec` (v2.1.0 + Agent Space + LF normalization)
 
 ## Done
 
@@ -10,16 +10,18 @@
 - Test suite grown to 40 tests (limit/cache/corrupt-cache/expired-cache, version handling included).
 - Agent Space bootstrapped (this directory) with artifact hashes and decision log.
 - CI detector step made non-blocking without a failing annotation (`|| true`); path filter added so docs-only pushes skip CI.
+- `.gitattributes` (`* text=auto eol=lf`) so every platform checks out identical bytes; registry re-hashed from a fresh clone.
 
 ## Verified
 
-- `python -m py_compile bdix_tester.py` clean.
-- `python -W error::ResourceWarning -m unittest discover -s tests` → `Ran 40 tests ... OK` (2026-12-21).
+- `python -m py_compile bdix_tester.py` clean (working tree and fresh clone).
+- `python -W error::ResourceWarning -m unittest discover -s tests` → `Ran 40 tests ... OK` (2026-12-21, twice: working tree and fresh clone).
 - Live `--limit 1 --cache` twice: second run `Cached: 1`, `0.0s` elapsed.
 - `impeccable detect web/index.html`: only the 3 owner-pinned findings (gradient text + hero eyebrow), no advisories.
-- `python bdix_tester.py info` loads 134 curated servers.
+- `python bdix_tester.py info` loads 134 curated servers; `list --type ftp` lists 28.
 - CI run `50746004303` for `09052ec`: **Success** on Ubuntu + Windows (GitHub Actions).
 - CI run `50746406984` for `e1a9cfa` (path filter + quiet detector): **Success**.
+- Registry SHA256 values match a fresh LF checkout at `91914ec` (all 10 artifacts).
 
 ## Not verified
 
